@@ -1,15 +1,15 @@
 ---
 name: ocr
 description: >
-  OCR text extraction. Analyzes screenshots and returns extracted text.
-  Output is plain text optimized for LLM agents.
+  Text extraction from screenshots. Uses vision model to read and extract text content.
+  Use when you need to read text, error messages, or any content from a screenshot.
 license: MIT
-compatibility: Requires LOOKIT_API_KEY, LOOKIT_MODEL, and LOOKIT_BASE_URL environment variables.
+compatibility: Requires LOOKIT_API_KEY, LOOKIT_MODEL, LOOKIT_BASE_URL environment variables.
 metadata:
   author: atom2ueki
   version: "0.1.0"
-  category: text-extraction
-allowed-tools: Bash Read WebFetch
+  category: vision
+allowed-tools: Bash Read
 ---
 
 # OCR
@@ -21,21 +21,16 @@ Extract text from screenshots.
 ```bash
 lookit "read all text" -s screenshot.png --mode ocr
 lookit "what is the error message" -s screenshot.png --mode ocr
-lookit "read the title" -s screenshot.png --mode ocr
+lookit "extract the transaction history" -s screenshot.png --mode ocr
 ```
 
-## Output Format
+## Output
 
 Returns extracted text directly:
 
 ```
-Welcome to the application...
-```
-
-## Error Format
-
-```
-error: file not found: screenshot.png
+Welcome to the application.
+Click here to continue.
 ```
 
 ## Examples
@@ -43,13 +38,11 @@ error: file not found: screenshot.png
 ```bash
 # Read all text
 lookit "read all text" -s screenshot.png --mode ocr
-# Output: Welcome to the application. Click here to continue.
 
 # Extract specific content
-lookit "what is the error message" -s screenshot.png --mode ocr
-# Output: Error: Invalid credentials
+lookit "what is the price" -s screenshot.png --mode ocr
 
-# Check for specific text
+# Check for text
 text=$(lookit "read all text" -s screenshot.png --mode ocr)
 if echo "$text" | grep -q "Success"; then
   echo "Found success message"

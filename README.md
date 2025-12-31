@@ -1,20 +1,120 @@
 # Lookit
 
-Vision-based GUI automation CLI for LLM agents. Outputs minimal plain text optimized for token efficiency.
+LLM-first vision toolkit for GUI grounding, OCR, and more. Built with [LangChain](https://github.com/langchain-ai/langchain) and [Qwen3-VL](https://ollama.com/library/qwen3-vl). Outputs minimal plain text optimized for token efficiency.
 
 ## Installation
+
+### 1. Install CLI
 
 ```bash
 pip install lookit
 ```
 
-## Setup
+### 2. Configure Environment
+
+Works with any OpenAI-compatible API ([Ollama](https://ollama.com/library/qwen3-vl), vLLM, OpenRouter, etc.):
+
+**macOS / Linux:**
 
 ```bash
-export LOOKIT_API_KEY="your-api-key"
-export LOOKIT_MODEL="your-model-name"
-export LOOKIT_BASE_URL="https://your-api-endpoint/v1"
+# Add to ~/.zshrc (macOS) or ~/.bashrc (Linux)
+cat << 'EOF' >> ~/.zshrc
+# Ollama local
+export LOOKIT_API_KEY="ollama"
+export LOOKIT_MODEL="qwen3-vl"
+export LOOKIT_BASE_URL="http://localhost:11434/v1"
+EOF
+
+source ~/.zshrc
 ```
+
+For better results, use Ollama Cloud with the larger model ([get API key](https://ollama.com/settings/keys)):
+
+```bash
+export LOOKIT_API_KEY="your-ollama-api-key"
+export LOOKIT_MODEL="qwen3-vl:235b-cloud"
+export LOOKIT_BASE_URL="https://ollama.com/v1"
+```
+
+## Skills Setup
+
+Skills follow the [Agent Skills specification](https://agentskills.io/specification).
+
+| Skill | Description |
+|-------|-------------|
+| `computer-use` | GUI grounding for desktop screenshots |
+| `mobile-use` | GUI grounding for mobile screenshots |
+| `ocr` | Text extraction from screenshots |
+
+<details>
+<summary>Claude Code</summary>
+
+```bash
+mkdir -p ~/.claude/skills/{computer-use,mobile-use,ocr}
+
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/computer-use/SKILL.md -o ~/.claude/skills/computer-use/SKILL.md
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/mobile-use/SKILL.md -o ~/.claude/skills/mobile-use/SKILL.md
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/ocr/SKILL.md -o ~/.claude/skills/ocr/SKILL.md
+```
+
+</details>
+
+<details>
+<summary>DeepAgents CLI</summary>
+
+[DeepAgents](https://github.com/langchain-ai/deepagents) is an agent framework built on LangChain and LangGraph.
+
+```bash
+# Install deepagents CLI
+pip install deepagents-cli
+
+# Create skill directories
+mkdir -p ~/.deepagents/default/skills/{computer-use,mobile-use,ocr}
+
+# Download skills
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/computer-use/SKILL.md -o ~/.deepagents/default/skills/computer-use/SKILL.md
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/mobile-use/SKILL.md -o ~/.deepagents/default/skills/mobile-use/SKILL.md
+curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/ocr/SKILL.md -o ~/.deepagents/default/skills/ocr/SKILL.md
+
+# Verify skills installed
+deepagents skills list
+```
+
+</details>
+
+<details>
+<summary>Programmatic Integration</summary>
+
+For integrating skills into your own LangChain agents, see [deepagents PR #611](https://github.com/langchain-ai/deepagents/pull/611) (WIP).
+
+```python
+from deepagents import create_deep_agent
+from deepagents.backends.filesystem import FilesystemBackend
+from deepagents.middleware import SkillsMiddleware
+
+# Create backend and skills middleware
+backend = FilesystemBackend()
+skills_middleware = SkillsMiddleware(
+    backend=backend,
+    registries=[
+        {"path": "/skills/user/", "name": "user"},
+        {"path": "/skills/project/", "name": "project"},
+    ],
+)
+
+# Create agent with skills middleware
+agent = create_deep_agent(
+    model="openai:gpt-4o",
+    middleware=[skills_middleware],
+)
+
+# Agent will automatically discover and use lookit skills
+result = agent.invoke({
+    "messages": [{"role": "user", "content": "Click the submit button in screenshot.png"}]
+})
+```
+
+</details>
 
 ## Usage
 
@@ -41,12 +141,6 @@ scroll -100
 ### OCR Mode
 
 Returns extracted text directly.
-
-### Errors
-
-```
-error: file not found: screenshot.png
-```
 
 ## Arguments
 
