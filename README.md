@@ -36,6 +36,8 @@ export LOOKIT_MODEL="qwen3-vl:235b-cloud"
 export LOOKIT_BASE_URL="https://ollama.com/v1"
 ```
 
+> **Note:** If using lookit programmatically in your project, use a `.env` file instead of `.zshrc`. See [Programmatic Integration](#programmatic-integration).
+
 ## Skills Setup
 
 Skills follow the [Agent Skills specification](https://agentskills.io/specification).
@@ -86,6 +88,18 @@ deepagents skills list
 <summary>Programmatic Integration</summary>
 
 For integrating skills into your own LangChain agents, see [deepagents PR #611](https://github.com/langchain-ai/deepagents/pull/611) (WIP).
+
+```bash
+# Install in your project
+uv pip install lookit
+
+# Create .env file (auto-loaded by lookit)
+cat << 'EOF' > .env
+LOOKIT_API_KEY=ollama
+LOOKIT_MODEL=qwen3-vl
+LOOKIT_BASE_URL=http://localhost:11434/v1
+EOF
+```
 
 ```python
 from deepagents import create_deep_agent
