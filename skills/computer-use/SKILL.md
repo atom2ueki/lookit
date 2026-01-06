@@ -4,10 +4,10 @@ description: >
   GUI grounding for desktop. Analyzes screenshots and returns pixel coordinates for mouse/keyboard actions.
   Use when you need to find where to click, type, or scroll on a desktop screenshot.
 license: MIT
-compatibility: Requires LOOKIT_API_KEY, LOOKIT_MODEL, LOOKIT_BASE_URL environment variables.
+compatibility: Self-contained. Binary auto-downloads on first run. Configure config/lookit.env with API settings.
 metadata:
   author: atom2ueki
-  version: "0.1.0"
+  version: "0.1.1"
   category: vision
 allowed-tools: Bash Read
 ---
@@ -16,12 +16,19 @@ allowed-tools: Bash Read
 
 Find GUI coordinates from desktop screenshots.
 
+## Setup
+
+```bash
+cp config/lookit.env.example config/lookit.env
+# Edit config/lookit.env with your API settings
+```
+
 ## Usage
 
 ```bash
-lookit "click the submit button" -s screenshot.png --mode computer
-lookit "type hello in the search box" -s screenshot.png --mode computer
-lookit "scroll down" -s screenshot.png --mode computer
+./bin/lookit "click the submit button" -s screenshot.png --mode computer
+./bin/lookit "type hello in the search box" -s screenshot.png --mode computer
+./bin/lookit "scroll down" -s screenshot.png --mode computer
 ```
 
 ## Output
@@ -48,7 +55,7 @@ scroll -100
 ## Parse Coordinates
 
 ```bash
-output=$(lookit "click submit" -s screenshot.png --mode computer)
+output=$(./bin/lookit "click submit" -s screenshot.png --mode computer)
 x=$(echo "$output" | cut -d' ' -f2 | cut -d',' -f1)
 y=$(echo "$output" | cut -d' ' -f2 | cut -d',' -f2)
 ```

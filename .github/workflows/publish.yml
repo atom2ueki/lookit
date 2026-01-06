@@ -10,6 +10,10 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: write
+  id-token: write
+
 jobs:
   build:
     name: Build distribution
@@ -34,6 +38,100 @@ jobs:
           name: python-package-distributions
           path: dist/
 
+  build-binaries:
+    name: Build binary (${{ matrix.platform }})
+    if: github.event_name == 'release'
+    strategy:
+      matrix:
+        include:
+          - os: macos-14
+            platform: Darwin-arm64
+          - os: macos-13
+            platform: Darwin-x86_64
+          - os: ubuntu-latest
+            platform: Linux-x86_64
+          - os: windows-latest
+            platform: Windows-x86_64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller
+          pip install -e .
+
+      - name: Build binary (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          pyinstaller \
+            --onefile \
+            --name "lookit-${{ matrix.platform }}" \
+            --distpath dist \
+            --workpath build/pyinstaller \
+            --specpath build/pyinstaller \
+            --hidden-import=langchain_core \
+            --hidden-import=langchain_core.messages \
+            --hidden-import=langchain_core.tools \
+            --hidden-import=langchain_openai \
+            --hidden-import=pydantic \
+            --hidden-import=PIL \
+            --hidden-import=dotenv \
+            --collect-submodules=langchain_core \
+            --collect-submodules=langchain_openai \
+            --collect-submodules=pydantic \
+            --clean \
+            --noconfirm \
+            src/lookit/cli.py
+
+      - name: Build binary (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller `
+            --onefile `
+            --name "lookit-${{ matrix.platform }}" `
+            --distpath dist `
+            --workpath build/pyinstaller `
+            --specpath build/pyinstaller `
+            --hidden-import=langchain_core `
+            --hidden-import=langchain_core.messages `
+            --hidden-import=langchain_core.tools `
+            --hidden-import=langchain_openai `
+            --hidden-import=pydantic `
+            --hidden-import=PIL `
+            --hidden-import=dotenv `
+            --collect-submodules=langchain_core `
+            --collect-submodules=langchain_openai `
+            --collect-submodules=pydantic `
+            --clean `
+            --noconfirm `
+            src/lookit/cli.py
+
+      - name: Upload binary to release (Unix)
+        if: runner.os != 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ${{ github.event.release.tag_name }} \
+            dist/lookit-${{ matrix.platform }} \
+            --clobber
+
+      - name: Upload binary to release (Windows)
+        if: runner.os == 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ${{ github.event.release.tag_name }} `
+            "dist/lookit-${{ matrix.platform }}.exe" `
+            --clobber
+
   publish-to-pypi:
     name: Publish to PyPI
     needs: build
@@ -41,8 +139,6 @@ jobs:
     environment:
       name: pypi
       url: https://pypi.org/p/lookit
-    permissions:
-      id-token: write  # Required for trusted publishing
 
     steps:
       - name: Download distributions

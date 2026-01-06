@@ -1,0 +1,115 @@
+#!/bin/bash
+# Lookit - Self-contained wrapper for mobile-use skill
+# Downloads binary to .bin/ folder inside this skill on first run
+
+set -e
+
+# ─────────────────────────────────────────────────────────────────
+# Configuration
+# ─────────────────────────────────────────────────────────────────
+GITHUB_REPO="atom2ueki/lookit"
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BIN_DIR="$SKILL_DIR/.bin"
+VERSION_FILE="$BIN_DIR/VERSION"
+SKILL_MD="$SKILL_DIR/SKILL.md"
+
+# Read version from SKILL.md metadata
+VERSION=$(grep -E '^\s*version:' "$SKILL_MD" | head -1 | awk -F'"' '{print $2}')
+if [ -z "$VERSION" ]; then
+  echo "error: Could not read version from SKILL.md" >&2
+  exit 1
+fi
+
+# ─────────────────────────────────────────────────────────────────
+# Handle --upgrade flag
+# ─────────────────────────────────────────────────────────────────
+if [ "$1" = "--upgrade" ]; then
+  echo "Forcing upgrade..." >&2
+  rm -rf "$BIN_DIR"
+  shift
+fi
+
+# ─────────────────────────────────────────────────────────────────
+# Detect platform
+# ─────────────────────────────────────────────────────────────────
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+
+case "$ARCH" in
+  x86_64|amd64) ARCH="x86_64" ;;
+  arm64|aarch64) ARCH="arm64" ;;
+esac
+
+PLATFORM="${OS}-${ARCH}"
+
+if [[ "$OS" == MINGW* ]] || [[ "$OS" == MSYS* ]] || [[ "$OS" == CYGWIN* ]]; then
+  PLATFORM="Windows-x86_64"
+fi
+
+BINARY_NAME="lookit-$PLATFORM"
+BINARY_PATH="$BIN_DIR/$BINARY_NAME"
+
+# ─────────────────────────────────────────────────────────────────
+# Download binary if missing or version mismatch
+# ─────────────────────────────────────────────────────────────────
+INSTALLED_VERSION=""
+if [ -f "$VERSION_FILE" ]; then
+  INSTALLED_VERSION=$(cat "$VERSION_FILE")
+fi
+
+NEED_DOWNLOAD=false
+if [ ! -x "$BINARY_PATH" ]; then
+  NEED_DOWNLOAD=true
+elif [ "$INSTALLED_VERSION" != "$VERSION" ]; then
+  echo "Updating lookit: $INSTALLED_VERSION -> $VERSION" >&2
+  NEED_DOWNLOAD=true
+fi
+
+if [ "$NEED_DOWNLOAD" = true ]; then
+  echo "Downloading lookit $VERSION for $PLATFORM..." >&2
+  mkdir -p "$BIN_DIR"
+
+  DOWNLOAD_URL="https://github.com/$GITHUB_REPO/releases/download/$VERSION/$BINARY_NAME"
+
+  if ! curl -fSL --progress-bar "$DOWNLOAD_URL" -o "$BINARY_PATH.tmp"; then
+    echo "error: Failed to download from $DOWNLOAD_URL" >&2
+    echo "" >&2
+    echo "Check:" >&2
+    echo "  - Release $VERSION exists at https://github.com/$GITHUB_REPO/releases" >&2
+    echo "  - Binary $BINARY_NAME is in the release assets" >&2
+    rm -f "$BINARY_PATH.tmp"
+    exit 1
+  fi
+
+  mv "$BINARY_PATH.tmp" "$BINARY_PATH"
+  chmod +x "$BINARY_PATH"
+  echo "$VERSION" > "$VERSION_FILE"
+  echo "Ready: lookit $VERSION" >&2
+fi
+
+# ─────────────────────────────────────────────────────────────────
+# Load configuration
+# ─────────────────────────────────────────────────────────────────
+if [ -z "$LOOKIT_API_KEY" ]; then
+  if [ -f "$HOME/.config/lookit/config" ]; then
+    set -a; source "$HOME/.config/lookit/config"; set +a
+  elif [ -f "$SKILL_DIR/config/lookit.env" ]; then
+    set -a; source "$SKILL_DIR/config/lookit.env"; set +a
+  else
+    echo "error: LOOKIT_API_KEY not configured" >&2
+    echo "" >&2
+    echo "Setup:" >&2
+    echo "  cp $SKILL_DIR/config/lookit.env.example $SKILL_DIR/config/lookit.env" >&2
+    echo "  # Edit lookit.env with your API key" >&2
+    exit 1
+  fi
+fi
+
+for var in LOOKIT_API_KEY LOOKIT_MODEL LOOKIT_BASE_URL; do
+  [ -z "${!var}" ] && { echo "error: $var not set" >&2; exit 1; }
+done
+
+export LOOKIT_API_KEY LOOKIT_MODEL LOOKIT_BASE_URL
+exec "$BINARY_PATH" "$@"

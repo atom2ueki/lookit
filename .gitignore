@@ -94,3 +94,10 @@ Desktop.ini
 *.local
 *.debug
 .cache/
+
+# Skills - downloaded binaries (inside each skill's .bin/ folder)
+skills/*/.bin/
+
+# Skills - user config with secrets
+skills/*/config/lookit.env
+!skills/*/config/lookit.env.example

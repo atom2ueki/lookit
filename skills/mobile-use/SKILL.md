@@ -4,10 +4,10 @@ description: >
   GUI grounding for mobile. Analyzes screenshots and returns pixel coordinates for touch actions.
   Use when you need to find where to tap, swipe, or long press on a mobile screenshot.
 license: MIT
-compatibility: Requires LOOKIT_API_KEY, LOOKIT_MODEL, LOOKIT_BASE_URL environment variables.
+compatibility: Self-contained. Binary auto-downloads on first run. Configure config/lookit.env with API settings.
 metadata:
   author: atom2ueki
-  version: "0.1.0"
+  version: "0.1.1"
   category: vision
 allowed-tools: Bash Read
 ---
@@ -16,12 +16,19 @@ allowed-tools: Bash Read
 
 Find GUI coordinates from mobile screenshots.
 
+## Setup
+
+```bash
+cp config/lookit.env.example config/lookit.env
+# Edit config/lookit.env with your API settings
+```
+
 ## Usage
 
 ```bash
-lookit "tap the login button" -s mobile.png --mode mobile
-lookit "swipe up to scroll" -s mobile.png --mode mobile
-lookit "long press the message" -s mobile.png --mode mobile
+./bin/lookit "tap the login button" -s mobile.png --mode mobile
+./bin/lookit "swipe up to scroll" -s mobile.png --mode mobile
+./bin/lookit "long press the message" -s mobile.png --mode mobile
 ```
 
 ## Output
@@ -46,7 +53,7 @@ system_button back
 ## Parse Coordinates
 
 ```bash
-output=$(lookit "tap submit" -s mobile.png --mode mobile)
+output=$(./bin/lookit "tap submit" -s mobile.png --mode mobile)
 x=$(echo "$output" | cut -d' ' -f2 | cut -d',' -f1)
 y=$(echo "$output" | cut -d' ' -f2 | cut -d',' -f2)
 ```

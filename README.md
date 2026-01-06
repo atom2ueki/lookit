@@ -2,45 +2,18 @@
 
 LLM-first vision toolkit for GUI grounding, OCR, and more. Built with [LangChain](https://github.com/langchain-ai/langchain) and [Qwen3-VL](https://ollama.com/library/qwen3-vl). Outputs minimal plain text optimized for token efficiency.
 
-## Installation
+## Quick Start
 
-### 1. Install CLI
+Choose your setup method:
 
-```bash
-pip install lookit
-```
-
-### 2. Configure Environment
-
-Works with any OpenAI-compatible API ([Ollama](https://ollama.com/library/qwen3-vl), vLLM, OpenRouter, etc.):
-
-**macOS / Linux:**
-
-```bash
-# Add to ~/.zshrc (macOS) or ~/.bashrc (Linux)
-cat << 'EOF' >> ~/.zshrc
-# Ollama local
-export LOOKIT_API_KEY="ollama"
-export LOOKIT_MODEL="qwen3-vl"
-export LOOKIT_BASE_URL="http://localhost:11434/v1"
-EOF
-
-source ~/.zshrc
-```
-
-For better results, use Ollama Cloud with the larger model ([get API key](https://ollama.com/settings/keys)):
-
-```bash
-export LOOKIT_API_KEY="your-ollama-api-key"
-export LOOKIT_MODEL="qwen3-vl:235b-cloud"
-export LOOKIT_BASE_URL="https://ollama.com/v1"
-```
-
-> **Note:** If using lookit programmatically in your project, use a `.env` file instead of `.zshrc`. See [Programmatic Integration](#programmatic-integration).
+| Method | Use Case |
+|--------|----------|
+| [Skills Setup](#skills-setup) | Claude Code, DeepAgents, or other agent frameworks (recommended) |
+| [CLI Installation](#cli-installation) | Standalone command-line usage |
 
 ## Skills Setup
 
-Skills follow the [Agent Skills specification](https://agentskills.io/specification).
+Skills are self-contained and auto-download the binary on first run. No Python or dependencies required.
 
 | Skill | Description |
 |-------|-------------|
@@ -48,15 +21,122 @@ Skills follow the [Agent Skills specification](https://agentskills.io/specificat
 | `mobile-use` | GUI grounding for mobile screenshots |
 | `ocr` | Text extraction from screenshots |
 
+### Prerequisites
+
+Choose ONE backend option:
+
+<details>
+<summary>Option A: Ollama Cloud (recommended, no local setup)</summary>
+
+1. Create an Ollama account at [ollama.com](https://ollama.com)
+2. Go to [ollama.com/settings/keys](https://ollama.com/settings/keys)
+3. Click "Create new key" and copy the API key
+
+You'll use these settings:
+```
+LOOKIT_API_KEY=your-api-key-here
+LOOKIT_MODEL=qwen3-vl:235b-cloud
+LOOKIT_BASE_URL=https://ollama.com/v1
+```
+
+</details>
+
+<details>
+<summary>Option B: Ollama Local (requires local setup)</summary>
+
+1. Install Ollama: [ollama.com/download](https://ollama.com/download)
+2. Pull the model:
+   ```bash
+   ollama pull qwen3-vl
+   ```
+3. Start Ollama (runs automatically after install, or run `ollama serve`)
+
+You'll use these settings:
+```
+LOOKIT_API_KEY=ollama
+LOOKIT_MODEL=qwen3-vl
+LOOKIT_BASE_URL=http://localhost:11434/v1
+```
+
+</details>
+
+<details>
+<summary>Option C: LM Studio (local GUI app)</summary>
+
+1. Download LM Studio: [lmstudio.ai](https://lmstudio.ai)
+2. Search and download a Qwen3-VL model (e.g., `qwen/qwen3-vl-8b`)
+3. Start the local server (Server tab → Start Server)
+
+You'll use these settings (model name uses `owner/model` format):
+```
+LOOKIT_API_KEY=lmstudio
+LOOKIT_MODEL=qwen/qwen3-vl-8b
+LOOKIT_BASE_URL=http://127.0.0.1:1234/v1
+```
+
+</details>
+
+### Install Skills
+
 <details>
 <summary>Claude Code</summary>
 
-```bash
-mkdir -p ~/.claude/skills/{computer-use,mobile-use,ocr}
+**Step 1: Download skills**
 
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/computer-use/SKILL.md -o ~/.claude/skills/computer-use/SKILL.md
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/mobile-use/SKILL.md -o ~/.claude/skills/mobile-use/SKILL.md
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/ocr/SKILL.md -o ~/.claude/skills/ocr/SKILL.md
+```bash
+# Set version to download
+VERSION="0.1.1"
+
+# Create skill directories
+mkdir -p ~/.claude/skills/{computer-use,mobile-use,ocr}/{bin,config}
+
+# Download computer-use skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/SKILL.md" -o ~/.claude/skills/computer-use/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/bin/lookit" -o ~/.claude/skills/computer-use/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/config/lookit.env.example" -o ~/.claude/skills/computer-use/config/lookit.env.example
+chmod +x ~/.claude/skills/computer-use/bin/lookit
+
+# Download mobile-use skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/SKILL.md" -o ~/.claude/skills/mobile-use/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/bin/lookit" -o ~/.claude/skills/mobile-use/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/config/lookit.env.example" -o ~/.claude/skills/mobile-use/config/lookit.env.example
+chmod +x ~/.claude/skills/mobile-use/bin/lookit
+
+# Download ocr skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/SKILL.md" -o ~/.claude/skills/ocr/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/bin/lookit" -o ~/.claude/skills/ocr/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/config/lookit.env.example" -o ~/.claude/skills/ocr/config/lookit.env.example
+chmod +x ~/.claude/skills/ocr/bin/lookit
+
+# Create config files from examples
+cp ~/.claude/skills/computer-use/config/lookit.env.example ~/.claude/skills/computer-use/config/lookit.env
+cp ~/.claude/skills/mobile-use/config/lookit.env.example ~/.claude/skills/mobile-use/config/lookit.env
+cp ~/.claude/skills/ocr/config/lookit.env.example ~/.claude/skills/ocr/config/lookit.env
+```
+
+**Step 2: Configure API settings**
+
+Edit each config file with your API settings from the Prerequisites section:
+
+```bash
+# Edit each config (use any text editor: nano, vim, code, etc.)
+nano ~/.claude/skills/computer-use/config/lookit.env
+nano ~/.claude/skills/mobile-use/config/lookit.env
+nano ~/.claude/skills/ocr/config/lookit.env
+```
+
+Example config for Ollama Cloud:
+```bash
+LOOKIT_API_KEY=your-api-key-here
+LOOKIT_MODEL=qwen3-vl:235b-cloud
+LOOKIT_BASE_URL=https://ollama.com/v1
+```
+
+**Step 3: Verify setup**
+
+```bash
+# Test the skill (downloads binary on first run)
+~/.claude/skills/computer-use/bin/lookit --help
 ```
 
 </details>
@@ -66,19 +146,67 @@ curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/ocr/SKIL
 
 [DeepAgents](https://github.com/langchain-ai/deepagents) is an agent framework built on LangChain and LangGraph.
 
+**Step 1: Download skills**
+
 ```bash
 # Install deepagents CLI
 pip install deepagents-cli
 
+# Set version to download
+VERSION="0.1.1"
+
 # Create skill directories
-mkdir -p ~/.deepagents/default/skills/{computer-use,mobile-use,ocr}
+mkdir -p ~/.deepagents/default/skills/{computer-use,mobile-use,ocr}/{bin,config}
 
-# Download skills
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/computer-use/SKILL.md -o ~/.deepagents/default/skills/computer-use/SKILL.md
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/mobile-use/SKILL.md -o ~/.deepagents/default/skills/mobile-use/SKILL.md
-curl -sL https://raw.githubusercontent.com/atom2ueki/lookit/main/skills/ocr/SKILL.md -o ~/.deepagents/default/skills/ocr/SKILL.md
+# Download computer-use skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/SKILL.md" -o ~/.deepagents/default/skills/computer-use/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/bin/lookit" -o ~/.deepagents/default/skills/computer-use/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/computer-use/config/lookit.env.example" -o ~/.deepagents/default/skills/computer-use/config/lookit.env.example
+chmod +x ~/.deepagents/default/skills/computer-use/bin/lookit
 
-# Verify skills installed
+# Download mobile-use skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/SKILL.md" -o ~/.deepagents/default/skills/mobile-use/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/bin/lookit" -o ~/.deepagents/default/skills/mobile-use/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/mobile-use/config/lookit.env.example" -o ~/.deepagents/default/skills/mobile-use/config/lookit.env.example
+chmod +x ~/.deepagents/default/skills/mobile-use/bin/lookit
+
+# Download ocr skill
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/SKILL.md" -o ~/.deepagents/default/skills/ocr/SKILL.md
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/bin/lookit" -o ~/.deepagents/default/skills/ocr/bin/lookit
+curl -sL "https://raw.githubusercontent.com/atom2ueki/lookit/$VERSION/skills/ocr/config/lookit.env.example" -o ~/.deepagents/default/skills/ocr/config/lookit.env.example
+chmod +x ~/.deepagents/default/skills/ocr/bin/lookit
+
+# Create config files from examples
+cp ~/.deepagents/default/skills/computer-use/config/lookit.env.example ~/.deepagents/default/skills/computer-use/config/lookit.env
+cp ~/.deepagents/default/skills/mobile-use/config/lookit.env.example ~/.deepagents/default/skills/mobile-use/config/lookit.env
+cp ~/.deepagents/default/skills/ocr/config/lookit.env.example ~/.deepagents/default/skills/ocr/config/lookit.env
+```
+
+**Step 2: Configure API settings**
+
+Edit each config file with your API settings from the Prerequisites section:
+
+```bash
+# Edit each config (use any text editor: nano, vim, code, etc.)
+nano ~/.deepagents/default/skills/computer-use/config/lookit.env
+nano ~/.deepagents/default/skills/mobile-use/config/lookit.env
+nano ~/.deepagents/default/skills/ocr/config/lookit.env
+```
+
+Example config for Ollama Cloud:
+```bash
+LOOKIT_API_KEY=your-api-key-here
+LOOKIT_MODEL=qwen3-vl:235b-cloud
+LOOKIT_BASE_URL=https://ollama.com/v1
+```
+
+**Step 3: Verify setup**
+
+```bash
+# Test the skill (downloads binary on first run)
+~/.deepagents/default/skills/computer-use/bin/lookit --help
+
+# Verify skills are detected
 deepagents skills list
 ```
 
@@ -91,13 +219,13 @@ For integrating skills into your own LangChain agents, see [deepagents PR #611](
 
 ```bash
 # Install in your project
-uv pip install lookit
+pip install lookit
 
-# Create .env file (auto-loaded by lookit)
+# Create .env file with your API settings from Prerequisites section
 cat << 'EOF' > .env
-LOOKIT_API_KEY=ollama
-LOOKIT_MODEL=qwen3-vl
-LOOKIT_BASE_URL=http://localhost:11434/v1
+LOOKIT_API_KEY=your-api-key-here
+LOOKIT_MODEL=qwen3-vl:235b-cloud
+LOOKIT_BASE_URL=https://ollama.com/v1
 EOF
 ```
 
@@ -129,6 +257,42 @@ result = agent.invoke({
 ```
 
 </details>
+
+## CLI Installation
+
+For standalone command-line usage (requires Python). First complete the [Prerequisites](#prerequisites) to get your API settings.
+
+**Step 1: Install**
+
+```bash
+pip install lookit
+```
+
+**Step 2: Configure**
+
+Add to your shell profile (`~/.zshrc` on macOS, `~/.bashrc` on Linux):
+
+For Ollama Cloud (recommended, see [Prerequisites](#prerequisites) for API key):
+```bash
+export LOOKIT_API_KEY="your-api-key-here"
+export LOOKIT_MODEL="qwen3-vl:235b-cloud"
+export LOOKIT_BASE_URL="https://ollama.com/v1"
+```
+
+For Ollama Local (see [Prerequisites](#prerequisites) for setup):
+```bash
+export LOOKIT_API_KEY="ollama"
+export LOOKIT_MODEL="qwen3-vl"
+export LOOKIT_BASE_URL="http://localhost:11434/v1"
+```
+
+Then reload: `source ~/.zshrc`
+
+**Step 3: Verify**
+
+```bash
+lookit --help
+```
 
 ## Usage
 
@@ -162,7 +326,7 @@ Returns extracted text directly.
 |----------|-------------|
 | `query` | Natural language instruction |
 | `-s, --screenshot` | Path to screenshot (required) |
-| `--mode` | `computer`, `mobile`, or `ocr` (required) |
+| `-m, --mode` | `computer`, `mobile`, or `ocr` (required) |
 | `--debug` | Debug mode (for humans): print info to stderr, save annotated image |
 
 ## Actions

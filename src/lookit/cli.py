@@ -94,6 +94,7 @@ Environment Variables:
         help="Path to screenshot image",
     )
     parser.add_argument(
+        "-m",
         "--mode",
         type=str,
         choices=["computer", "mobile", "ocr"],
@@ -101,7 +102,6 @@ Environment Variables:
         help="Mode: computer, mobile, or ocr",
     )
     parser.add_argument(
-        "-m",
         "--model",
         type=str,
         default=os.getenv("LOOKIT_MODEL"),
